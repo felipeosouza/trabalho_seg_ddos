@@ -30,7 +30,7 @@ O projeto avalia o impacto de **3 tipos de ataque** sob **6 cenários de defesa*
 Todos os arquivos abaixo devem existir desde o início do projeto (mesmo que inicialmente vazios ou como esqueletos), para que todos os integrantes conheçam exatamente onde cada configuração e script de automação será adicionado ao longo das etapas.
 
 ```text
-lab-dos-mitigacao/
+trabalho_seg_ddos/
 ├── docker-compose.yml                # Rede isolada, IPs fixos e limites de CPU/RAM
 ├── run_experiments.sh                # Automação final no host (todos os ataques x cenários)
 ├── README.md                         # Instruções rápidas de execução do projeto
