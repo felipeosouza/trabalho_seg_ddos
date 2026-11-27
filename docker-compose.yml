@@ -19,6 +19,44 @@ services:
         ipv4_address: 172.25.0.10
     restart: unless-stopped
 
+  atacante:
+    build:
+      context: ./atacante
+      dockerfile: Dockerfile
+    container_name: atacante
+    cpus: "0.50"
+    mem_limit: 128m
+    init: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_RAW
+    networks:
+      laboratorio:
+        ipv4_address: 172.25.0.20
+    depends_on:
+      - alvo
+    restart: unless-stopped
+
+  monitor:
+    build:
+      context: ./monitor
+      dockerfile: Dockerfile
+    container_name: monitor
+    cpus: "0.25"
+    mem_limit: 64m
+    init: true
+    cap_drop:
+      - ALL
+    volumes:
+      - ./results:/results
+    networks:
+      laboratorio:
+        ipv4_address: 172.25.0.30
+    depends_on:
+      - alvo
+    restart: unless-stopped
+
 networks:
   laboratorio:
     name: trabalho_seg_ddos_laboratorio
