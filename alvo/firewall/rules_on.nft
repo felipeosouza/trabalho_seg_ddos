@@ -1,0 +1,15 @@
+table inet ddos_mitigation {
+    chain input {
+        type filter hook input priority 0; policy accept;
+
+        ct state invalid drop
+        ct state established,related accept
+
+        # Limita conexões simultâneas POR IP na porta 80 (Slowloris)
+        tcp dport 80 ct state new meter conn_limit { ip saddr ct count over 20 } drop
+
+        # Rate limit global de SYN (SYN Flood com spoofing)
+        tcp dport 80 ct state new limit rate 100/second burst 200 packets accept
+        tcp dport 80 ct state new drop
+    }
+}
