@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+
+# Resultados gerados pelos experimentos (mantenha apenas .gitkeep)
+results/*.csv
+results/relatorio_completo.md
+results/relatorio_completo.txt
