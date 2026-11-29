@@ -8,10 +8,13 @@ RUN apt-get update \
         procps \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /etc/nginx/mitigation \
+    && mkdir -p /etc/mitigation \
     && rm -f /etc/nginx/conf.d/default.conf
 
 COPY html/ /usr/share/nginx/html/
 COPY nginx/vulnerable.conf /etc/nginx/mitigation/vulnerable.conf
+COPY nginx/hardened.conf /etc/nginx/mitigation/hardened.conf
+COPY firewall/rules_on.nft /etc/mitigation/rules_on.nft
 COPY scripts/entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY scripts/set_defenses.sh /scripts/set_defenses.sh
 COPY scripts/reset_state.sh /scripts/reset_state.sh
