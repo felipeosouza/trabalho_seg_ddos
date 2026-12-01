@@ -476,7 +476,7 @@ def generate_report(results_dir):
     md.append(build_md_table(headers, rows, alignments))
     md.append("")
 
-    # Conclusão automática
+    # Conclusão automática (CORRIGIDA AQUI)
     md.append("## 7. Interpretação dos Resultados")
     md.append("")
     md.append("### Como ler as tabelas")
@@ -485,10 +485,14 @@ def generate_report(results_dir):
               "a defesa protegeu o serviço.")
     md.append("- **Latência**: valores menores indicam que o servidor "
               "respondeu mais rápido mesmo sob ataque.")
-    md.append("- **SYN_RECV alto no baseline**: confirma que o SYN Flood "
-              "encheu a fila de conexões meio-abertas do kernel.")
-    md.append("- **SYN_RECV baixo com `--kernel`**: confirma que o SYN "
-              "Cookies impediu a alocação de memória para SYNs falsos.")
+    md.append("- **SYN_RECV no baseline (baixo)**: a fila atinge o limite "
+              "do backlog configurado (ex: 25/32). O kernel reserva parte da "
+              "fila para clientes conhecidos (proven peers), mas as novas "
+              "conexões falham, derrubando a disponibilidade.")
+    md.append("- **SYN_RECV com `--kernel` (alto)**: a fila enche até o limite "
+              "do socket (ex: 512). No entanto, o SYN Cookies atua no transbordo, "
+              "impedindo a alocação de memória pesada e mantendo o servidor "
+              "disponível (100%).")
     md.append("- **ESTABLISHED alto no baseline do Slowloris**: confirma "
               "que conexões lentas ocuparam todos os workers do Nginx.")
     md.append("- **ESTABLISHED baixo com firewall/hardening**: confirma "

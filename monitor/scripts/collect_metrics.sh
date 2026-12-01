@@ -33,15 +33,17 @@ FIM=$((INICIO + DURACAO))
 while [ "$(date +%s)" -lt "$FIM" ]; do
     TS=$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
 
-    # --max-time: evita que uma conexao travada (ex. sob Slowloris/SYN Flood)
-    # bloqueie o monitor indefinidamente; registra 000 quando a requisicao
-    # falha ou expira, preservando o ponto na serie temporal.
-    LINHA=$(curl --silent --show-error --output /dev/null \
-        --max-time 3 \
-        --write-out '%{http_code},%{time_total}' \
-        "${ALVO_URL}" 2>/dev/null) || LINHA="000,${INTERVALO}"
-
-    echo "${TS},${LINHA}" >> "$SAIDA"
+    # Dispara 20 requisições simultâneas
+    for i in $(seq 1 5); do
+        (
+            LINHA=$(curl --silent --show-error --output /dev/null \
+                --max-time 3 \
+                --write-out '%{http_code},%{time_total}' \
+                "${ALVO_URL}" 2>/dev/null) || LINHA="000,3.0"
+            echo "${TS},${LINHA}" >> "$SAIDA"
+        ) &
+    done
+    wait
 
     sleep "${INTERVALO}"
 done

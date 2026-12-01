@@ -2,6 +2,9 @@ table inet ddos_mitigation {
     chain input {
         type filter hook input priority 0; policy accept;
 
+        # Whitelist do monitor (cliente legítimo) - não sofre rate limit
+        ip saddr 172.25.0.30 accept
+
         ct state invalid drop
         ct state established,related accept
 

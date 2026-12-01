@@ -10,9 +10,10 @@ services:
     privileged: true
     sysctls:
       - net.ipv4.tcp_syncookies=0
-      - net.ipv4.tcp_max_syn_backlog=32
+      - net.ipv4.tcp_max_syn_backlog=128
       - net.ipv4.tcp_synack_retries=5
       - net.ipv4.conf.all.rp_filter=0
+      - net.ipv4.tcp_no_metrics_save=1 
     networks:
       laboratorio:
         ipv4_address: 172.25.0.10
