@@ -60,7 +60,7 @@ if [ "$FILTRO" != "analyze" ]; then
 
     # ─── Passo 1: Limpar resultados anteriores ──────────────────
     echo "[pipeline] Limpando resultados anteriores..."
-    rm -f results/*__http.csv results/*__resources.csv
+    rm -f results/*__http.csv results/*__resources.csv results/*__window.txt
     rm -f results/relatorio_completo.md results/relatorio_completo.txt
     echo "[pipeline] ✅ Resultados limpos."
     echo ""

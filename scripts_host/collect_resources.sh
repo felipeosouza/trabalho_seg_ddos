@@ -1,32 +1,31 @@
-set -euo pipefail
+#!/bin/bash
+set -eu
 
-DURACAO="${1:?Uso: collect_resources.sh <duracao_segundos> <arquivo_saida>}"
-SAIDA="${2:?Uso: collect_resources.sh <duracao_segundos> <arquivo_saida>}"
+DURACAO="${1:?Uso: collect_resources.sh <duracao> <arquivo_saida>}"
+SAIDA="${2:?Uso: collect_resources.sh <duracao> <arquivo_saida>}"
+ALVO="alvo"
 
-mkdir -p "$(dirname "$SAIDA")"
 echo "timestamp,cpu_pct,mem_mb,syn_recv,established" > "$SAIDA"
 
 INICIO=$(date +%s)
 FIM=$((INICIO + DURACAO))
 
+echo "[collect_resources] alvo=${ALVO} duracao=${DURACAO}s saida=${SAIDA}"
+
 while [ "$(date +%s)" -lt "$FIM" ]; do
     TS=$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
 
-    # CPU e RAM via docker stats (uma amostra sem stream)
-    STATS=$(docker stats --no-stream --format '{{.CPUPerc}},{{.MemUsage}}' alvo 2>/dev/null || echo "0.00%,0MiB")
-    CPU=$(echo "$STATS" | head -1 | cut -d',' -f1 | tr -d '%')
-    MEM_RAW=$(echo "$STATS" | head -1 | cut -d',' -f2 | cut -d'/' -f1 | xargs)
-    # Converte para MB (pode vir como MiB ou GiB)
-    MEM=$(echo "$MEM_RAW" | sed 's/[^0-9.]//g')
+    # Coleta CPU e RAM de forma limpa
+    STATS=$(docker stats --no-stream --format "{{.CPUPerc}} {{.MemUsage}}" "$ALVO")
+    CPU=$(echo "$STATS" | awk '{print $1}' | tr -d '%')
+    MEM=$(echo "$STATS" | awk '{print $2}' | sed 's/MiB//g' | sed 's/MB//g' | sed 's/GiB/1024/g')
 
-    # Contagem de sockets TCP no container alvo
-    SS_OUT=$(docker exec alvo ss -tan 2>/dev/null || echo "")
-    SYN_RECV=$(echo "$SS_OUT" | grep -c "SYN-RECV" || true)
-    ESTAB=$(echo "$SS_OUT" | grep -c "ESTAB" || true)
+    # Coleta sockets filtrando pela porta 80
+    SS_OUT=$(docker exec "$ALVO" ss -tan 2>/dev/null || true)
+    SYN_RECV=$(echo "$SS_OUT" | grep ":80 " | grep -c "SYN-RECV" || true)
+    ESTAB=$(echo "$SS_OUT" | grep ":80 " | grep -c "ESTAB" || true)
 
     echo "${TS},${CPU},${MEM},${SYN_RECV},${ESTAB}" >> "$SAIDA"
 
-    sleep 1
+    sleep 0.5
 done
-
-echo "[collect_resources] finalizado, $(($(wc -l < "$SAIDA") - 1)) amostras"

@@ -3,5 +3,6 @@ __pycache__/
 
 # Resultados gerados pelos experimentos (mantenha apenas .gitkeep)
 results/*.csv
+results/*.txt
 results/relatorio_completo.md
 results/relatorio_completo.txt

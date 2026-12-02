@@ -33,7 +33,7 @@ FIM=$((INICIO + DURACAO))
 while [ "$(date +%s)" -lt "$FIM" ]; do
     TS=$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
 
-    # Dispara 20 requisições simultâneas
+    # Dispara 5 requisições simultâneas
     for i in $(seq 1 5); do
         (
             LINHA=$(curl --silent --show-error --output /dev/null \

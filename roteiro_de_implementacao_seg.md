@@ -13,8 +13,6 @@ O projeto avalia o impacto de **3 tipos de ataque** sob **6 cenários de defesa*
 * **Ataques testados:**
   1. **SYN Flood (`hping3`):** exaustão de estado na camada de transporte (fila `SYN_RECV` do TCP).
   2. **Slowloris (`slowhttptest`):** ataque *low-and-slow* na camada de aplicação (esgota *workers*/conexões do servidor web com pouca banda).
-  3. **HTTP Flood (`wrk`):** alto volume de requisições HTTP completas por segundo na camada de aplicação.
-* **Camadas de mitigação (da mais externa para a mais interna):**
   1. **Firewall (`nftables`):** filtragem de pacotes, *rate limiting* de `SYN` e limite de conexões simultâneas por IP (L3/L4).
   2. **Kernel (`sysctl`):** `tcp_syncookies` e ajuste de filas/retentativas TCP (L4).
   3. **Hardening do Servidor Web (`Nginx`):** *timeouts* curtos para cabeçalhos/corpo, limite de requisições (`limit_req`) e conexões (`limit_conn`) por IP (L7).
@@ -53,8 +51,7 @@ trabalho_seg_ddos/
 │   ├── Dockerfile                    # Instala hping3, slowhttptest e wrk
 │   └── scripts/
 │       ├── attack_syn.sh             # Execução padronizada de SYN Flood (hping3)
-│       ├── attack_slowloris.sh       # Execução padronizada de Slowloris (slowhttptest)
-│       └── attack_http.sh            # Execução padronizada de HTTP Flood (wrk)
+│       └── attack_slowloris.sh       # Execução padronizada de Slowloris (slowhttptest)
 │
 ├── monitor/                          # Container Cliente Legítimo (172.25.0.30)
 │   ├── Dockerfile                    # Instala curl e utilitários para medição de latência
@@ -139,7 +136,7 @@ As etapas foram ordenadas para construir primeiro um **ambiente funcional e mens
      * `net.ipv4.tcp_synack_retries = 2`
 * **Mudanças nos arquivos de automação:**
   * `alvo/scripts/set_defenses.sh`: adicionar a flag `--kernel`. Quando presente, aplica os valores protegidos via `sysctl -w`; quando ausente, restaura obrigatoriamente os valores vulneráveis.
-* **Critério de validação:** Testar `--none` vs. `--kernel` contra o SYN Flood e confirmar que a fila `SYN_RECV` deixa de travar novas conexões legítimas (enquanto Slowloris e HTTP Flood continuam derrubando o servidor).
+* **Critério de validação:** Testar `--none` vs. `--kernel` contra o SYN Flood e confirmar que a fila `SYN_RECV` deixa de travar novas conexões legítimas (enquanto Slowloris continua derrubando o servidor).
 
 ---
 
@@ -161,16 +158,15 @@ As etapas foram ordenadas para construir primeiro um **ambiente funcional e mens
 
 ### Etapa 6 — Defesa 3: Hardening do Servidor Web (`Nginx`)
 
-* **Motivação:** Ataques de camada de aplicação (L7) como **HTTP Flood** e **Slowloris** podem usar conexões TCP totalmente legítimas. O *hardening* no Nginx garante que clientes que enviam cabeçalhos devagar sejam desconectados rapidamente e que IPs que disparam requisições em excesso sejam limitados (retornando `HTTP 429` ou `503`), preservando os recursos do servidor para o usuário legítimo.
+* **Motivação:** Ataques de camada de aplicação (L7) como **Slowloris** podem usar conexões TCP totalmente legítimas. O *hardening* no Nginx garante que clientes que enviam cabeçalhos devagar sejam desconectados rapidamente e que IPs que disparam requisições em excesso sejam limitados (retornando `HTTP 429` ou `503`), preservando os recursos do servidor para o usuário legítimo.
 * **O que deve ser feito:**
   1. Escrever `alvo/nginx/hardened.conf` aplicando as boas práticas de mitigação L7:
      * Capacidade adequada de conexões: `worker_connections 1024;` (ou superior).
      * *Timeouts* curtos contra Slowloris: `client_header_timeout 5s;`, `client_body_timeout 5s;`, `send_timeout 5s;`, `keepalive_timeout 10s;`.
      * Limite de conexões por IP: `limit_conn_zone $binary_remote_addr zone=addr:10m;` e `limit_conn addr 10;`.
-     * Limite de requisições por segundo contra HTTP Flood: `limit_req_zone $binary_remote_addr zone=req_limit:10m rate=10r/s;` e `limit_req zone=req_limit burst=20 nodelay;` com `limit_req_status 429;`.
 * **Mudanças nos arquivos de automação:**
   * `alvo/scripts/set_defenses.sh`: adicionar a flag `--hardening` (e o atalho `--all` combinando `--firewall --kernel --hardening`). Alterna o *symlink* `/etc/nginx/nginx.conf` entre `vulnerable.conf` e `hardened.conf` e executa restart completo do serviço.
-* **Critério de validação:** Testar `--hardening` isoladamente contra Slowloris e HTTP Flood, verificando que o `monitor` continua recebendo `HTTP 200` com baixa latência enquanto o `atacante` passa a receber desconexões ou `HTTP 429`.
+* **Critério de validação:** Testar `--hardening` isoladamente contra Slowloris, verificando que o `monitor` continua recebendo `HTTP 200` com baixa latência enquanto o `atacante` passa a receber desconexões ou `HTTP 429`.
 
 ---
 
@@ -212,7 +208,6 @@ Use esta tabela para conferir se os números coletados fazem sentido durante os 
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **SYN Flood (`hping3`)** | Queda severa | Melhora parcial/alta | Alta proteção | Queda severa (L7 não vê SYN) | Alta proteção | Alta proteção |
 | **Slowloris (`slowhttptest`)** | Queda severa | Alta proteção (`ct count`) | Queda severa | Alta proteção (`timeouts` / `limit_conn`) | Alta proteção | Proteção máxima |
-| **HTTP Flood (`wrk`)** | Degradação / queda | Parcial (`ct count` ajuda pouco com poucas conexões keep-alive) | Degradação / queda | Alta proteção (`limit_req` -> 429) | Parcial | Proteção máxima |
 
 ---
 

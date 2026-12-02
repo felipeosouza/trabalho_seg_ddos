@@ -104,6 +104,7 @@ for ataque in $ATAQUES; do
         # 6. Esperar fase pré-ataque
         echo "[run] Fase pré-ataque (${PRE_ATAQUE}s)..."
         sleep "$PRE_ATAQUE"
+        T_INICIO=$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
 
         # 7. Disparar ataque
         echo "[run] Iniciando ataque '$ataque' por ${DURACAO_ATAQUE}s..."
@@ -113,6 +114,8 @@ for ataque in $ATAQUES; do
         # 8. Aguardar término do ataque
         wait "$PID_ATTACK" 2>/dev/null || true
         echo "[run] Ataque finalizado."
+        T_FIM=$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
+        echo "$T_INICIO,$T_FIM" > "${RESULTS_DIR}/${ataque}__${CENARIO}__window.txt"
 
         # 9. Aguardar término das coletas
         wait "$PID_METRICS" || echo "[run] AVISO: coleta HTTP retornou erro ($?)"
