@@ -4,7 +4,7 @@
 # atacante, padronizando a chamada para o run_experiments.sh do host.
 #
 # Uso:
-#   run_attack.sh <syn|slowloris|http> <alvo_ip> <duracao_segundos> [param_extra]
+#   run_attack.sh <syn|slowloris> <alvo_ip> <duracao_segundos> [param_extra]
 #
 # Exemplos:
 #   docker exec atacante /scripts/run_attack.sh syn 172.25.0.10 45
@@ -12,7 +12,7 @@
 #   docker exec atacante /scripts/run_attack.sh slowloris 172.25.0.10 45 500
 set -eu
 
-TIPO="${1:?Uso: run_attack.sh <syn|slowloris|http> <alvo_ip> <duracao_segundos> [param_extra]}"
+TIPO="${1:?Uso: run_attack.sh <syn|slowloris> <alvo_ip> <duracao_segundos> [param_extra]}"
 shift
 
 case "$TIPO" in
@@ -22,12 +22,8 @@ case "$TIPO" in
     slowloris)
         exec /scripts/attack_slowloris.sh "$@"
         ;;
-    http)
-        # Ataque de responsabilidade de outro integrante do grupo.
-        exec /scripts/attack_http.sh "$@"
-        ;;
     *)
-        echo "Erro: tipo de ataque desconhecido '${TIPO}' (use syn, slowloris ou http)" >&2
+        echo "Erro: tipo de ataque desconhecido '${TIPO}' (use syn ou slowloris)" >&2
         exit 2
         ;;
 esac

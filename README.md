@@ -2,8 +2,6 @@
 
 Projeto acadêmico para comparar a disponibilidade de um servidor HTTP sob ataques controlados e diferentes combinações de mitigação. O ambiente é composto por três containers: um servidor-alvo Nginx, um container gerador de tráfego/ataques e um monitor. Os dados coletados são usados para gerar relatórios em Markdown e texto.
 
-> **Uso exclusivamente em laboratório autorizado.** Os scripts geram tráfego de ataque, incluindo pacotes SYN com endereços de origem aleatórios. Execute somente no ambiente isolado fornecido pelo Compose e nunca altere os IPs para atingir sistemas externos ou de terceiros.
-
 ## Conteúdo
 
 - [Requisitos](#requisitos)
