@@ -1,13 +1,18 @@
 services:
+  # Alvo HTTP; parte com parâmetros deliberadamente vulneráveis e recebe as defesas sob demanda.
   alvo:
     build:
       context: ./alvo
       dockerfile: Dockerfile
     container_name: alvo
+    # Limites tornam os experimentos mais comparáveis e reduzem o consumo do laboratório.
     cpus: "0.50"
     mem_limit: 128m
+    # PID 1 adequado para propagar sinais ao Nginx.
     init: true
+    # Necessário aqui para ajustar sysctl e instalar regras nftables dentro do namespace.
     privileged: true
+    # Valores iniciais do cenário baseline; set_defenses.sh alterna-os entre experimentos.
     sysctls:
       - net.ipv4.tcp_syncookies=0
       - net.ipv4.tcp_max_syn_backlog=128
@@ -16,11 +21,15 @@ services:
       - net.ipv4.tcp_no_metrics_save=1 
     networks:
       laboratorio:
+        # IP fixo para que atacante, monitor e scripts usem o mesmo endereço.
         ipv4_address: 172.25.0.10
         driver_opts:
+          # Desativa rp_filter na interface do container para o tráfego simulado do laboratório.
           com.docker.network.endpoint.sysctls: "net.ipv4.conf.IFNAME.rp_filter=0"
+    # Reinicia após falhas, mas respeita uma parada explícita do operador.
     restart: unless-stopped
 
+  # Ferramentas de tráfego; somente NET_RAW é adicionada para gerar pacotes SYN.
   atacante:
     build:
       context: ./atacante
@@ -29,6 +38,7 @@ services:
     cpus: "0.50"
     mem_limit: 128m
     init: true
+    # Remove capacidades padrão e concede apenas a necessária ao hping3.
     cap_drop:
       - ALL
     cap_add:
@@ -36,10 +46,12 @@ services:
     networks:
       laboratorio:
         ipv4_address: 172.25.0.20
+    # Garante a ordem de inicialização, mas não substitui uma verificação de prontidão.
     depends_on:
       - alvo
     restart: unless-stopped
 
+  # Cliente legítimo de medição; seus CSVs são persistidos no host.
   monitor:
     build:
       context: ./monitor
@@ -48,6 +60,7 @@ services:
     cpus: "0.25"
     mem_limit: 64m
     init: true
+    # Permite gravar no volume de resultados mesmo com diferenças de permissões do host.
     cap_drop:
       - ALL
     cap_add:
@@ -57,6 +70,7 @@ services:
     networks:
       laboratorio:
         ipv4_address: 172.25.0.30
+    # O alvo precisa ser iniciado antes, embora a disponibilidade seja verificada à parte.
     depends_on:
       - alvo
     restart: unless-stopped
@@ -65,7 +79,9 @@ networks:
   laboratorio:
     name: trabalho_seg_ddos_laboratorio
     driver: bridge
+    # Isola os serviços do acesso externo; não publicar portas para manter esse limite.
     internal: true
     ipam:
       config:
+        # Sub-rede fixa referenciada pelos IPs acima e pelas regras de defesa.
         - subnet: 172.25.0.0/24

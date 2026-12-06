@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
+"""Agrega os CSVs dos experimentos e gera relatórios Markdown e texto."""
+
 import csv
 import os
 import sys
 import statistics
 from datetime import datetime
 
+# Permite analisar outro diretório sem alterar os caminhos dos dados.
 RESULTS_DIR = sys.argv[1] if len(sys.argv) > 1 else "./results"
 
+# Rótulos mantêm os nomes técnicos dos arquivos, mas tornam o relatório legível.
 ATAQUE_LABELS = {
     "syn": "SYN Flood (hping3)",
     "slowloris": "Slowloris (slowhttptest)",
@@ -27,6 +31,7 @@ CENARIO_LABELS = {
 }
 
 def read_http_csv(path, window_path):
+    """Lê sondas HTTP e restringe a análise à janela de ataque quando disponível."""
     rows = []
     t_inicio = None
     t_fim = None
@@ -52,6 +57,7 @@ def read_http_csv(path, window_path):
     return rows
 
 def read_resources_csv(path):
+    """Carrega todas as amostras de recursos, sem recortar a janela HTTP."""
     rows = []
     try:
         with open(path, newline="") as f:
@@ -63,6 +69,7 @@ def read_resources_csv(path):
     return rows
 
 def calc_http_metrics(rows):
+    """Calcula disponibilidade e latência apenas das respostas HTTP 200."""
     if not rows:
         return None
     total = len(rows)
@@ -90,6 +97,7 @@ def calc_http_metrics(rows):
     }
 
 def calc_resource_metrics(rows):
+    """Resume CPU, memória e estados de conexão com médias e picos."""
     if not rows:
         return None
     cpus, mems, syn_recvs, estabs = [], [], [], []
@@ -110,6 +118,7 @@ def calc_resource_metrics(rows):
     }
 
 def discover_experiments(results_dir):
+    """Agrupa arquivos pelos nomes ataque__cenario__tipo.csv."""
     experiments = {}
     for f in sorted(os.listdir(results_dir)):
         if not f.endswith(".csv"): continue
@@ -126,6 +135,7 @@ def discover_experiments(results_dir):
     return experiments
 
 def format_value(val, fmt=""):
+    """Aplica unidades consistentes nas tabelas do relatório."""
     if val is None: return "—"
     if val == float("inf"): return "timeout"
     if fmt == "pct": return f"{val:.1f}%"
@@ -135,11 +145,13 @@ def format_value(val, fmt=""):
     return str(val)
 
 def emoji_status(availability):
+    """Traduz faixas de disponibilidade em uma indicação visual."""
     if availability >= 90: return "🟢"
     elif availability >= 50: return "🟡"
     else: return "🔴"
 
 def build_md_table(headers, rows, alignments=None):
+    """Renderiza uma tabela Markdown com alinhamentos opcionais por coluna."""
     if not alignments: alignments = ["left"] * len(headers)
     lines = ["| " + " | ".join(headers) + " |"]
     sep_parts = [":---:" if a == "center" else "---:" if a == "right" else ":---" for a in alignments]
@@ -148,6 +160,7 @@ def build_md_table(headers, rows, alignments=None):
     return "\n".join(lines)
 
 def build_txt_table(headers, rows, min_width=12):
+    """Renderiza tabela de largura fixa para exibição no terminal."""
     widths = [max(min_width, len(h)) for h in headers]
     for row in rows:
         for i, cell in enumerate(row): widths[i] = max(widths[i], len(str(cell)))
@@ -160,6 +173,7 @@ def build_txt_table(headers, rows, min_width=12):
     return "\n".join(lines)
 
 def generate_report(results_dir):
+    """Descobre os experimentos, calcula métricas e grava os dois formatos."""
     experiments = discover_experiments(results_dir)
     if not experiments:
         print("Nenhum CSV encontrado."); sys.exit(1)

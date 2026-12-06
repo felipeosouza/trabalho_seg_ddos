@@ -1,4 +1,5 @@
 #!/bin/sh
+# Encaminha os argumentos para o script específico e substitui o processo dispatcher.
 # run_attack.sh - Dispatcher unico para iniciar qualquer ataque do container
 # atacante, padronizando a chamada para o run_experiments.sh do host.
 #

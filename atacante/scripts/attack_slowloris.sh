@@ -1,4 +1,5 @@
 #!/bin/sh
+# Mantém cabeçalhos incompletos para medir o impacto de conexões HTTP lentas.
 # attack_slowloris.sh - Ataque Slowloris (slowhttptest, modo Slow Headers)
 # contra o alvo do laboratorio.
 #

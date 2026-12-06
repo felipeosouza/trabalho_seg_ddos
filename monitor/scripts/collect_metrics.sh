@@ -1,4 +1,5 @@
 #!/bin/bash
+# Emite cinco sondas simultâneas por ciclo para registrar disponibilidade e latência.
 # collect_metrics.sh - Simula um cliente legitimo fazendo requisicoes
 # periodicas ao alvo durante a janela de teste, medindo disponibilidade
 # (codigo HTTP) e latencia, independente do que o container atacante

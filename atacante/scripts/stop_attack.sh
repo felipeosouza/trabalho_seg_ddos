@@ -1,4 +1,5 @@
 #!/bin/sh
+# Envia primeiro SIGINT para encerramento normal e usa SIGKILL como último recurso.
 # stop_attack.sh - Interrompe imediatamente qualquer ataque em execucao no
 # container atacante (hping3, slowhttptest ou wrk), para uso manual ou pelo
 # run_experiments.sh em caso de limpeza entre cenarios.

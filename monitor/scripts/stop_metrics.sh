@@ -1,4 +1,5 @@
 #!/bin/sh
+# Interrompe o coletor dentro do container sem parar o serviço monitor.
 # stop_metrics.sh - Interrompe uma coleta de metricas em execucao no
 # container monitor, para uso manual se o teste precisar ser abortado antes
 # do tempo configurado em collect_metrics.sh.

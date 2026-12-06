@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 
+# Flags independentes permitem comparar cada camada e suas combinações.
 NGINX_MIT=/etc/nginx/mitigation
 NFT_TABLE=ddos_mitigation
 NFT_FILE=/etc/mitigation/rules_on.nft
@@ -42,7 +43,7 @@ for arg in "$@"; do
     esac
 done
 
-# 1. Configurar Kernel (SYN Cookies + tuning TCP)
+# 1. Alterna SYN cookies e fila/retries TCP para contrastar baseline e mitigação.
 if [ "$KERNEL" -eq 1 ]; then
     echo "[set_defenses] Ativando proteção de Kernel (SYN Cookies + tuning TCP)..."
     sysctl -w net.ipv4.tcp_syncookies=1          >/dev/null
@@ -55,7 +56,7 @@ else
     sysctl -w net.ipv4.tcp_synack_retries=5       >/dev/null
 fi
 
-# 2. Configurar Firewall
+# 2. Recria a tabela da aplicação para não acumular regras entre cenários.
 nft delete table inet "$NFT_TABLE" 2>/dev/null || true
 if [ "$FIREWALL" -eq 1 ]; then
     echo "[set_defenses] Ativando Firewall (nftables)..."
@@ -64,7 +65,7 @@ else
     echo "[set_defenses] Firewall desativado."
 fi
 
-# 3. Configurar Nginx (Hardening)
+# 3. Seleciona o arquivo Nginx correspondente sem reconstruir o container.
 if [ "$HARDENING" -eq 1 ]; then
     echo "[set_defenses] Ativando Hardening do Nginx..."
     ln -sfnT "$NGINX_MIT/hardened.conf" /etc/nginx/nginx.conf
@@ -73,6 +74,6 @@ else
     ln -sfnT "$NGINX_MIT/vulnerable.conf" /etc/nginx/nginx.conf
 fi
 
-# Testar e recarregar Nginx
+# Valida antes do reload para evitar ativar uma configuração inválida.
 nginx -t
 nginx -s reload

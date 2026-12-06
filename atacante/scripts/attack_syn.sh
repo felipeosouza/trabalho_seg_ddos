@@ -1,4 +1,5 @@
 #!/bin/sh
+# Gera SYNs ao alvo de laboratório; a duração e intensidade controlam a carga.
 # attack_syn.sh - SYN Flood (hping3) contra o alvo do laboratorio.
 #
 # Uso:

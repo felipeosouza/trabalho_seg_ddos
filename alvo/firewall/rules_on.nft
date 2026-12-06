@@ -1,5 +1,7 @@
+# Regras de laboratório para limitar novas conexões HTTP sem bloquear o monitor.
 table inet ddos_mitigation {
     chain input {
+        # A política padrão é permissiva; as regras abaixo aplicam os filtros específicos.
         type filter hook input priority 0; policy accept;
 
         # Whitelist do monitor (cliente legítimo) - não sofre rate limit
@@ -8,9 +10,11 @@ table inet ddos_mitigation {
         ct state invalid drop
         ct state established,related accept
 
+        # Contagem por origem limita conexões simultâneas e mira conexões lentas.
         # Limita conexões simultâneas POR IP na porta 80 (Slowloris)
         tcp dport 80 ct state new meter conn_limit { ip saddr ct count over 20 } drop
 
+        # A regra seguinte limita SYNs globalmente; o drop final rejeita o excedente.
         # Rate limit global de SYN (SYN Flood com spoofing)
         tcp dport 80 ct state new limit rate 100/second burst 200 packets accept
         tcp dport 80 ct state new drop
