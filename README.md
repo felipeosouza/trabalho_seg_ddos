@@ -43,7 +43,7 @@ Eles não são persistentes após uma reinicialização, salvo se forem gravados
 - Os três parâmetros `net.bridge.bridge-nf-call-*` desativam a passagem de tráfego bridge pelo processamento correspondente do netfilter no host. Isso pode mudar a forma como regras de firewall do host veem tráfego entre interfaces bridge.
 - `rp_filter=0` desativa a validação de caminho reverso de origem para interfaces existentes (`all`) e novas (`default`). Essa validação ajuda a rejeitar tráfego com origem incompatível e pode contribuir para proteção contra spoofing.
 - As alterações têm escopo do host, não apenas dos containers. Outros containers, redes e serviços podem ser afetados enquanto estiverem ativas. Em particular, **não use um host compartilhado ou de produção** sem autorização e avaliação do impacto.
-- Desativar essas proteções pode reduzir a segurança da rede. Use apenas em uma máquina/VM descartável e isolada, durante os experimentos; não as persista como configuração permanente.
+- Desativar essas proteções pode reduzir a segurança da rede, não as persista como configuração permanente.
 
 Para consultar e guardar os valores anteriores antes da alteração:
 
